@@ -1,0 +1,9 @@
+# Upstream code vendored into this repo. Excluded from GitHub language
+# statistics and collapsed in diffs, so the stats reflect QTrino's own code.
+litex/** linguist-vendored
+litex-boards/** linguist-vendored
+boot/wolfssl/** linguist-vendored
+boot/wolfcrypt/** linguist-vendored
+
+# Shell scripts must keep LF endings to run on Linux/WSL
+*.sh text eol=lf
