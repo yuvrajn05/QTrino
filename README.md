@@ -63,10 +63,8 @@
 ```
 QTrino/
 ├── README.md                   # Project overview and quick start
-├── DOCUMENTATION.md            # This file - detailed technical documentation
 ├── csr.json                    # Generated CSR (Control/Status Register) map
 ├── litex_setup.py              # LiteX framework initialization script
-├── boot.fbi                    # FBI format boot image (for some loaders)
 │
 ├── boot/                       # RISC-V CLIENT FIRMWARE
 │   ├── main.c                  # DTLS 1.3 client implementation
@@ -131,6 +129,8 @@ QTrino/
 | `certs/` | ML-DSA-44 Raw Public Key generation scripts and pre-generated keys for mutual authentication |
 | `build/sim/` | LiteX-generated simulation files, includes auto-generated memory maps and CSR definitions |
 | `litex*/` | LiteX framework and related IP cores (installed via `litex_setup.py`) |
+
+> **Demo keys only.** The ML-DSA-44 key pairs in `certs/` (and the C headers generated from them) are test keys committed so the simulation builds out of the box; the bare-metal firmware has no filesystem, so keys are compiled in. Never reuse them for anything real. Generate your own with `certs/generate_rpk_keys.sh`.
 
 ---
 
@@ -934,7 +934,7 @@ Session resumption uses **Pre-Shared Keys (PSK)** derived from a previous sessio
 
 | Metric | Full Handshake | Resumed Session | Improvement |
 |--------|----------------|-----------------|-------------|
-| Handshake Time | 32.6 seconds | 9.5 seconds | **3.5x faster** |
+| Handshake Time | 32.6 seconds | 9.5 seconds | **3.43x faster** |
 | CPU Cycles | 32,648,046 | 9,456,033 | **71% reduction** |
 | PQC Operations | ML-KEM + ML-DSA | Skipped | **Eliminated** |
 
@@ -977,7 +977,7 @@ Client                                    Server
 
 | Metric | Connection #1 | Connection #2 | Notes |
 |--------|---------------|---------------|-------|
-| **Handshake Latency** | 32,648 ms | 9,456 ms | **3.5x improvement** |
+| **Handshake Latency** | 32,648 ms | 9,456 ms | **3.45x improvement** |
 | **Session Reused** | No | **Yes** | Ticket-based |
 | **PQC Operations** | ML-KEM + ML-DSA | Skipped | PSK used |
 | **Throughput** | 6,522 B/s | 6,522 B/s | Consistent |
