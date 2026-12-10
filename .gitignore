@@ -28,19 +28,23 @@ valentyusb
 boot/boot.bin
 boot/boot.elf
 boot/boot.elf.map
-boot/crt0.d
-boot/crt0.o
-boot/main.d
-boot/main.o
 build
-server/*.o
-server/*.d
 server/server
-boot/wolfssl/src/*.o
-boot/wolfssl/src/*.d
-boot/wolfcrypt/src/*.o
-boot/wolfcrypt/src/*.d
-wolfcrypt/src/*.o 
-wolfcrypt/src/*.d
 
+# Compiler outputs anywhere in the tree
+*.o
+*.d
+*.elf
+*.map
+/boot.bin
+/boot.fbi
 
+# Python / editors
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/
+*.swp
+*.backup
