@@ -934,7 +934,7 @@ Session resumption uses **Pre-Shared Keys (PSK)** derived from a previous sessio
 
 | Metric | Full Handshake | Resumed Session | Improvement |
 |--------|----------------|-----------------|-------------|
-| Handshake Time | 32.6 seconds | 9.5 seconds | **3.43x faster** |
+| Handshake Time | 32.6 seconds | 9.5 seconds | **3.45x faster** |
 | CPU Cycles | 32,648,046 | 9,456,033 | **71% reduction** |
 | PQC Operations | ML-KEM + ML-DSA | Skipped | **Eliminated** |
 
