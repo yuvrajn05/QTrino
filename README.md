@@ -2,16 +2,18 @@
 
 ## Post-Quantum DTLS 1.3 on RISC-V with Performance Measurement
 
-**In short:** a DTLS 1.3 client with post-quantum cryptography (ML-KEM-512 key exchange, ML-DSA-44 signatures, via wolfSSL) running on a bare-metal 1 MHz RISC-V (VexRiscv) SoC built with LiteX and simulated in Verilator. It has no operating system and no heap. It talks to a Linux DTLS server over a custom UDP layer on LiteEth. Inter-IIT Tech Meet 14.0, Bronze medal.
+**In short:** a DTLS 1.3 client with post-quantum cryptography (ML-KEM-512 key exchange, ML-DSA-44 signatures, via wolfSSL) running on a bare-metal 1 MHz RISC-V (VexRiscv) SoC built with LiteX and simulated in Verilator. It has no operating system; wolfSSL allocates from a 4 MB static pool. It talks to a Linux DTLS server over a custom UDP layer on LiteEth. Inter-IIT Tech Meet 14.0, Bronze medal.
 
 | Highlight | Detail |
 |---|---|
 | Custom UDP receive path | 64-slot ring buffer of 2 KB packets (128 KB), so bursts of handshake fragments aren't dropped while the CPU is busy ([`boot/network.c`](boot/network.c)) |
 | DTLS 1.3 | HelloRetryRequest cookies, mutual raw-public-key authentication (RFC 7250) |
-| Memory | All of wolfSSL runs from one 4 MB static pool (`WOLFSSL_STATIC_MEMORY`, `WOLFSSL_NO_MALLOC`) |
+| Memory | wolfSSL allocates from one 4 MB static pool (`WOLFSSL_STATIC_MEMORY`) |
 | PSK session resumption | Handshake 32.6 s → 9.5 s (**3.43×**), CPU cycles −71%, measured with `rdcycle` ([§8](#8-session-resumption)) |
 
 Quick start: [§6.2](#62-quick-start-commands).
+
+> **Demo-only randomness:** the RNG seed (`CustomRngGenerateSeed` in `boot/main.c`) comes from cycle-counter jitter, which is deterministic in a Verilator simulation. Real hardware needs a true random number generator.
 
 ---
 
@@ -470,7 +472,6 @@ The server uses the same wolfSSL configuration as the client, defined in `server
 
 // Memory settings
 #define WOLFSSL_STATIC_MEMORY    // Static memory allocation
-#define WOLFSSL_NO_MALLOC        // No dynamic allocation
 ```
 
 ### 5.4 Server IP and Port
@@ -761,6 +762,8 @@ Below is the actual output from a successful PQC-DTLS 1.3 client session, demons
 [OK] SSL session freed
 [INFO] Client terminated
 ```
+
+> The `ROM Footprint` and `Peak RAM Usage` lines above are fixed text printed by the firmware, not measurements.
 
 ### 6.4 Expected Server Output
 
