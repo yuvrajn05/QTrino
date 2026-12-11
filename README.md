@@ -2,6 +2,17 @@
 
 ## Post-Quantum DTLS 1.3 on RISC-V with Performance Measurement
 
+**In short:** a DTLS 1.3 client with post-quantum cryptography (ML-KEM-512 key exchange, ML-DSA-44 signatures, via wolfSSL) running on a bare-metal 1 MHz RISC-V (VexRiscv) SoC built with LiteX and simulated in Verilator. It has no operating system and no heap. It talks to a Linux DTLS server over a custom UDP layer on LiteEth. Inter-IIT Tech Meet 14.0, Bronze medal.
+
+| Highlight | Detail |
+|---|---|
+| Custom UDP receive path | 64-slot ring buffer of 2 KB packets (128 KB), so bursts of handshake fragments aren't dropped while the CPU is busy ([`boot/network.c`](boot/network.c)) |
+| DTLS 1.3 | HelloRetryRequest cookies, mutual raw-public-key authentication (RFC 7250) |
+| Memory | All of wolfSSL runs from one 4 MB static pool (`WOLFSSL_STATIC_MEMORY`, `WOLFSSL_NO_MALLOC`) |
+| PSK session resumption | Handshake 32.6 s → 9.5 s (**3.43×**), CPU cycles −71%, measured with `rdcycle` ([§8](#8-session-resumption)) |
+
+Quick start: [§6.2](#62-quick-start-commands).
+
 ---
 
 ## Table of Contents
