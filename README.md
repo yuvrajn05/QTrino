@@ -143,7 +143,7 @@ QTrino/
 | `build/sim/` | LiteX-generated simulation files, includes auto-generated memory maps and CSR definitions |
 | `litex*/` | LiteX framework and related IP cores (installed via `litex_setup.py`) |
 
-> **Demo keys only.** The ML-DSA-44 key pairs in `certs/` (and the C headers generated from them) are test keys committed so the simulation builds out of the box; the bare-metal firmware has no filesystem, so keys are compiled in. Never reuse them for anything real. Generate your own with `certs/generate_rpk_keys.sh`.
+> **Demo keys only.** The ML-DSA-44 key pairs in `certs/` (and the C headers generated from them) are test keys committed so the simulation builds out of the box; the bare-metal firmware has no filesystem, so keys are compiled in. Never reuse them for anything real. Generate your own with `certs/generate_rpk_keys.sh`. The HelloRetryRequest cookie secret in `server/server.c` is also a fixed demo value; a real server should load a random secret at startup.
 
 ---
 
