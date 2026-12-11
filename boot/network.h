@@ -26,4 +26,11 @@ int network_send(const uint8_t* data, int len);
  */
 int network_recv(uint8_t* buffer, int max_len, int timeout_ms);
 
+/**
+ * Print the receive-path counters since the last call, then reset them:
+ * datagrams, bytes, largest datagram, deepest ring-buffer use, and drops
+ * (queue full or datagram too large).
+ */
+void network_print_stats(const char *label);
+
 #endif // NETWORK_H

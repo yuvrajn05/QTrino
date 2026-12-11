@@ -555,6 +555,7 @@ int main(void)
     
     printf("\n");
     printf("[PERF] Handshake timing complete!\n");
+    network_print_stats("handshake");
     printf("[PERF] End cycles: %llu\n", perf_metrics[conn_idx].handshake_end);
     printf("[PERF] Total cycles: %llu\n", perf_metrics[conn_idx].handshake_cycles);
     printf("[PERF] Latency: %lu ms (%lu seconds)\n", 

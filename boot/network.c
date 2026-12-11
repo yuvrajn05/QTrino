@@ -10,6 +10,12 @@
 
 #include <generated/csr.h>
 
+// Receive-path counters, printed by network_print_stats(). They show whether the
+// ring buffer ever filled up or a datagram was too large, which would otherwise
+// be dropped silently.
+static volatile unsigned long stat_rx_datagrams, stat_rx_bytes, stat_rx_largest;
+static volatile unsigned long stat_max_queue_depth, stat_drops_full, stat_drops_oversize;
+
 #ifdef CSR_ETHMAC_BASE
 #include <libliteeth/udp.h>
 #include <libliteeth/inet.h>
@@ -45,14 +51,22 @@ static void udp_rx_callback(uint32_t src_ip, uint16_t src_port,
     int next_head = (rx_head + 1) % RX_QUEUE_SIZE;
     
     // Check if queue is full (next head would equal tail)
+    stat_rx_datagrams++;
+    stat_rx_bytes += length;
+    if (length > stat_rx_largest) stat_rx_largest = length;
+
     if (next_head != rx_tail) {
         if (length <= RX_BUF_SIZE) {
             memcpy(rx_queue[rx_head], data, length);
             rx_lens[rx_head] = length;
             rx_head = next_head;
+            unsigned long depth = (rx_head - rx_tail + RX_QUEUE_SIZE) % RX_QUEUE_SIZE;
+            if (depth > stat_max_queue_depth) stat_max_queue_depth = depth;
+        } else {
+            stat_drops_oversize++;  // larger than one slot: dropped
         }
     } else {
-        // Queue full - packet dropped!
+        stat_drops_full++;  // queue full: dropped
     }
 }
 
@@ -149,3 +163,12 @@ int network_recv(uint8_t* buffer, int max_len, int timeout_ms) {
     return -1;
 }
 #endif // CSR_ETHMAC_BASE
+
+void network_print_stats(const char *label) {
+    printf("[NET] %s: rx_datagrams=%lu rx_bytes=%lu largest=%lu max_queue_depth=%lu "
+           "drops_queue_full=%lu drops_oversize=%lu\n",
+           label, stat_rx_datagrams, stat_rx_bytes, stat_rx_largest,
+           stat_max_queue_depth, stat_drops_full, stat_drops_oversize);
+    stat_rx_datagrams = stat_rx_bytes = stat_rx_largest = 0;
+    stat_max_queue_depth = stat_drops_full = stat_drops_oversize = 0;
+}
