@@ -6,10 +6,10 @@
 
 | Highlight | Detail |
 |---|---|
-| Custom UDP receive path | 64-slot ring buffer of 2 KB packets (128 KB), so bursts of handshake fragments aren't dropped while the CPU is busy ([`boot/network.c`](boot/network.c)) |
+| Custom UDP receive path | 64-slot ring buffer of 2 KB packets (128 KB), so bursts of handshake fragments aren't dropped while the CPU is busy ([`boot/network.c`](boot/network.c)). Drop counters show **0 drops**; a full PQC handshake is **18 datagrams, 11.3 KB**, with 0 retransmissions ([§8.6](#86-network-measurements)) |
 | DTLS 1.3 | HelloRetryRequest cookies, mutual raw-public-key authentication (RFC 7250) |
 | Memory | wolfSSL allocates from one 4 MB static pool (`WOLFSSL_STATIC_MEMORY`) |
-| PSK session resumption | Handshake 32.6 s → 9.5 s (**3.45×**), CPU cycles −71%, measured with `rdcycle` ([§8](#8-session-resumption)) |
+| PSK session resumption | Handshake 32.6 s → 9.5 s (**3.45×**), CPU cycles −71%, measured with `rdcycle`. The ratio depends on the simulation host: re-runs gave 2.8× and 4.3× ([§8.6](#86-network-measurements)) |
 
 Quick start: [§6.2](#62-quick-start-commands).
 
@@ -1006,6 +1006,48 @@ Client                                    Server
 | **Ticket Lifetime** | Limited to 5 minutes to reduce attack window |
 | **PQC Protection** | Resumed sessions inherit trust from PQC-authenticated original session |
 
+
+### 8.6 Network Measurements
+
+Two runs on 11 Dec 2026, on a 4-vCPU Linux machine (Verilator 5.020, `riscv64-unknown-elf-gcc` 13.2), with the firmware's receive counters (`network_print_stats()` in [`boot/network.c`](boot/network.c), printed as `[NET]` after each handshake) and a packet capture on `tap0`:
+
+```bash
+sudo tcpdump -i any -n -w dtls.pcap udp port 11111   # alongside the server and litex_sim
+```
+
+**Packets** (identical in both runs):
+
+| | Full handshake (#1) | Resumed handshake (#2) |
+|---|---|---|
+| Client → server | 8 datagrams, 5,980 B | 4 datagrams, 1,307 B |
+| Server → client | 10 datagrams, 5,299 B | 6 datagrams, 500 B |
+| Largest datagram | 1,383 B | 1,145 B |
+| Largest handshake flight | Certificate + CertificateVerify, ≈ 3.9 KB in 3 datagrams | — |
+| Retransmissions on the wire | 0 | 0 |
+| Ring-buffer drops (queue full / oversize) | 0 / 0 | 0 / 0 |
+| Deepest ring-buffer use | 1 slot | 1 slot |
+
+Firmware output from run 2:
+
+```
+[NET] handshake: rx_datagrams=9 rx_bytes=5109 largest=1383 max_queue_depth=1 drops_queue_full=0 drops_oversize=0
+[NET] handshake: rx_datagrams=6 rx_bytes=500 largest=190 max_queue_depth=1 drops_queue_full=0 drops_oversize=0
+```
+
+The capture shows one more server datagram (190 B) for handshake #1 than the counter: the NewSessionTicket, which arrives after the handshake completes.
+
+The ring buffer never held more than one packet, because the server waits 2.5 s between handshake messages (§8.3). The 64 slots are a safeguard that this setup does not exercise.
+
+**Timing varies with the simulation host:**
+
+| Run | Full handshake | Resumed | Speed-up | Cycles saved |
+|---|---|---|---|---|
+| Original measurement (§8.1) | 32,648,046 cycles | 9,456,033 cycles | 3.45× | 71% |
+| 11 Dec run 1 | 68,298,084 cycles | 15,776,946 cycles | 4.33× | 77% |
+| 11 Dec run 2 | 46,927,517 cycles | 16,935,656 cycles | 2.77× | 64% |
+
+The client counts simulated cycles, but the server's 2.5 s pacing is wall-clock time. While the client waits, it keeps counting cycles at whatever speed Verilator happens to run, which depends on the host and its load. A large part of each handshake is therefore waiting for the paced server, and the speed-up should be read as a range (about 2.8–4.3×), not one number.
+
 ---
 
 ## 9. Troubleshooting
@@ -1022,6 +1064,25 @@ Solution: Run litex_sim and litex_bare_metal_demo first to generate build files
 
 ```
 Solution: Install RISC-V toolchain with: sudo ./litex_setup.py --gcc=riscv
+```
+
+**Error: `cp: cannot stat 'newlib/libc.a'` while `litex_sim` builds libc**
+
+```
+Solution: pin pythondata-software-picolibc to commit a5e1122 (picolibc 1.7.9).
+Its March 2026 update to picolibc 1.8.11 does not build with LiteX 2025.08.
+```
+
+**Error: `ninja: error: Could not initialize jobserver`**
+
+```
+Solution: use the distribution's ninja (apt install ninja-build), not the one from pip.
+```
+
+**Error: `termios.error: Inappropriate ioctl for device` when starting litex_sim**
+
+```
+Solution: litex_sim needs a terminal. Run it in a normal terminal, or under `script -qfec "litex_sim ..." sim.log`.
 ```
 
 ### 9.2 Runtime Errors
